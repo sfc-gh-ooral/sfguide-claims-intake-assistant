@@ -8,16 +8,14 @@ Help claims teams turn first notice of loss (FNOL) emails, forms, photos and rep
 
 ## What it does
 
-A fictional auto insurer, Veltrona Mutual, receives about 300 documents for 105 claims: FNOL emails, claim forms, repair estimates, police report excerpts, medical bill summaries and damage photos. Each file lands on a Snowflake stage. A stream on the stage's directory table queues it, and a task runs one procedure that:
+A fictional auto insurer, Veltrona Mutual, receives about 300 documents for 105 claims. Each file lands on a Snowflake stage, and a task turns it into structured, triaged claims:
 
-1. reads the document with **AI_PARSE_DOCUMENT** (OCR and layout),
-2. names its type with **AI_CLASSIFY** (and confirms that images are damage photos),
-3. pulls the fields for that type with **AI_EXTRACT**, with a confidence score per field and table extraction for estimate line items,
-4. describes damage photos with **AI_COMPLETE** on the image,
-5. checks coverage against the policy in SQL (active on the loss date, deductible, days since inception, estimate total vs line items, medical bills vs med pay, prior losses), and
-6. writes an adjuster summary with **AI_COMPLETE** and a handling tier with **AI_CLASSIFY**, then suggests the least-loaded qualified adjuster.
+- **Read and extract:** AI_PARSE_DOCUMENT, AI_CLASSIFY and AI_EXTRACT read each document, name its type and pull its fields with confidence scores; AI_COMPLETE describes damage photos.
+- **Check and triage:** SQL checks coverage against the policy; AI_COMPLETE writes an adjuster summary, AI_CLASSIFY suggests a tier, and the least-loaded qualified adjuster is suggested.
+- **Ask:** Cortex Search answers questions over one claim file with citations.
+- **Data layer:** `lib/live-data.ts` (Live, bind variables) and `lib/mock-data.ts` (captured responses) behind one `/api/data` route.
 
-**Cortex Search** indexes each claim's parsed documents, photo assessments and notes, so an adjuster can ask questions about one claim file and get answers with citations.
+For the architecture, KPI definitions, and how to adapt the pack with Cortex Code, see [BUILD-GUIDE.md](BUILD-GUIDE.md).
 
 | Screen | What you see |
 | --- | --- |
@@ -120,9 +118,12 @@ Run `sql/cleanup.sql`. It drops the database (and with it every table, stage, fi
 - "Tune the complexity tiers to my routing guidelines and show where the AI tier disagrees with past adjuster decisions in `APP.CLAIM_ACTIONS`."
 - "Add a subrogation-potential flag to `CLAIM_FACTS` with the evidence it uses, and show it on the claim file and triage board."
 
+For the full walkthrough, see [Build it with CoCo](BUILD-GUIDE.md#build-it-with-coco).
+
 ## Project layout
 
 ```text
+BUILD-GUIDE.md       Architecture, KPIs, and how to adapt the pack with Cortex Code
 app/                 Next.js screens (inbox, claim file, triage board, ask) and the /api/data route
 components/          Shell, Sample/Live switch, staged AI progress, shared UI
 lib/live-data.ts     Live mode: Snowflake queries with bind variables
