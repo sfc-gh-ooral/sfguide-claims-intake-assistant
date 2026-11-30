@@ -67,7 +67,7 @@ flowchart LR
 | Classification agreement | Share of parsed documents whose AI type matches the generator's label | `COUNT_IF(doc_type = labeled_doc_type) / COUNT(*)` | `DOC_PARSED`, `DOCUMENTS` | Intake inbox | — |
 | Days since inception | Days from policy inception to the loss | `DATEDIFF('day', inception_date, loss_date)` | `CLAIM_FACTS` | Claim file | CLM-24003: theft 2 days after the policy was bound, 3 prior losses (SIU story) |
 | Deductible | Deductible for the coverage part the loss falls under | Glass with `full_glass` → 0; comprehensive or theft → `comprehensive_deductible`; else `collision_deductible` | `CLAIM_FACTS` | Claim file | CLM-24004: $0 on a $412 windshield estimate (fast-track story) |
-| Medical total vs. med pay | Sum of billed amounts across medical bills, in service-date order | `SUM(total_billed)` against `med_pay_limit` | `CLAIM_FACTS` | Claim file | CLM-24005: bills climb past the $5,000 med pay limit (complex story) |
+| Medical total vs. med pay | Sum of billed amounts across medical bills, in service-date order | `SUM(total_billed)` against `med_pay_limit` | `CLAIM_FACTS` | Claim file | CLM-24005: bills climb past the $10,000 med pay limit (complex story) |
 | Estimate mismatch | Estimate total differs from its line items by more than $1 | `ABS(estimate_total − estimate_line_sum) > 1` | `CLAIM_FACTS.estimate_mismatch` | Claim file, Triage board | CLM-24008: total $1,250 above line items |
 | Adjuster load | Open claims over capacity | `(open_claims + routed claims) / capacity` | `ADJUSTER_LOAD` | Triage board | — |
 | Cycle time by tier | Average days from report to close, by month and tier | `AVG(DATEDIFF('day', reported_date, closed_date))` | `CLOSED_CLAIMS` | Triage board | — |
