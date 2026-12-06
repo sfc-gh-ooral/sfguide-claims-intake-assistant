@@ -1,41 +1,51 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef } from "react";
 
-const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]';
 
+function topDialog(): HTMLElement | null {
+  const shown = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].filter((d) => d.getClientRects().length > 0);
+  return shown[shown.length - 1] ?? null;
+}
+
+function focusables(dialog: HTMLElement): HTMLElement[] {
+  return [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.tabIndex >= 0);
+}
+
+/** While `open`, Escape calls `close`, Tab stays inside the topmost dialog, focus moves in on open, and focus returns to the opener on close. */
 export function useDialogKeys(open: boolean, close: () => void) {
   const closeRef = useRef(close);
-  closeRef.current = close;
-
+  useEffect(() => { closeRef.current = close; });
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
-    const topDialog = () => {
-      const all = document.querySelectorAll<HTMLElement>('[role="dialog"]');
-      return all[all.length - 1] ?? null;
-    };
-    const items = (d: HTMLElement) => Array.from(d.querySelectorAll<HTMLElement>(FOCUSABLE));
-    const dlg = topDialog();
-    if (dlg && !dlg.contains(document.activeElement)) {
-      const first = items(dlg)[0];
+    const raf = requestAnimationFrame(() => {
+      const dialog = topDialog();
+      if (!dialog) return;
+      const first = focusables(dialog)[0];
       if (first) first.focus();
-      else { if (!dlg.hasAttribute('tabindex')) dlg.tabIndex = -1; dlg.focus(); }
-    }
+      else { dialog.tabIndex = -1; dialog.focus(); }
+    });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { closeRef.current(); return; }
-      if (e.key !== 'Tab') return;
-      const d = topDialog();
-      if (!d) return;
-      const list = items(d);
-      if (!list.length) { e.preventDefault(); d.focus(); return; }
-      const first = list[0], last = list[list.length - 1];
+      if (e.key === "Escape") { closeRef.current(); return; }
+      if (e.key !== "Tab") return;
+      const dialog = topDialog();
+      if (!dialog) return;
+      const items = focusables(dialog);
+      if (items.length === 0) { e.preventDefault(); dialog.tabIndex = -1; dialog.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
       const active = document.activeElement;
-      if (!d.contains(active)) { e.preventDefault(); first.focus(); }
-      else if (e.shiftKey && (active === first || active === d)) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+      const outside = !active || !dialog.contains(active);
+      if (e.shiftKey && (outside || active === first)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (outside || active === last)) { e.preventDefault(); first.focus(); }
     };
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('keydown', onKey); opener?.focus?.(); };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", onKey);
+      opener?.focus?.();
+    };
   }, [open]);
 }

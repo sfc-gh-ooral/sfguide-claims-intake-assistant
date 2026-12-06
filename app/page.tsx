@@ -209,7 +209,7 @@ export default function IntakePage() {
             <thead><tr>{th('receivedAt', 'Received')}{th('docType', 'Document')}{th('claimId', 'Claim')}{th('status', 'Status')}{th('confidence', 'Confidence')}<th /></tr></thead>
             <tbody>
               {rows.slice(0, limit).map((d) => (
-                <tr key={d.docId} className={`cursor-pointer ${open?.docId === d.docId ? 'selected' : ''}`} onClick={() => setOpen(d)}>
+                <tr key={d.docId} className={`cursor-pointer ${open?.docId === d.docId ? 'selected' : ''}`} tabIndex={0} onClick={() => setOpen(d)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setOpen(d); } }}>
                   <td className="mono text-[12px] whitespace-nowrap">{d.receivedAt.slice(5).replace('T', ' ')}</td>
                   <td>
                     <div className="flex items-center gap-2"><span className="w-2 h-2 rounded-full shrink-0" style={{ background: TYPE_COLOR[d.docType ?? ''] }} aria-hidden />
