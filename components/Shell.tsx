@@ -10,6 +10,7 @@ import { LogoMark } from '@/components/Logo';
 import { ModeChip } from '@/components/ModeChip';
 import { data, onDataChange } from '@/lib/client';
 import { HOSTED_EXAMPLE } from '@/lib/hosted';
+import { useDialogKeys } from '@/lib/use-dialog-keys';
 
 const REPO = 'https://github.com/sfc-gh-ooral/sfguide-claims-intake-assistant';
 type Counts = { review: number; received: number; newClaims: number; lastRun: string | null; claims: string[] };
@@ -27,7 +28,7 @@ function useCounts() {
   return c;
 }
 
-function Spine({ counts, onClose, closeRef }: { counts?: Counts; onClose?: () => void; closeRef?: React.Ref<HTMLButtonElement> }) {
+function Spine({ counts, onClose }: { counts?: Counts; onClose?: () => void }) {
   const pathname = usePathname().replace(/\/$/, '') || '/';
   const params = useSearchParams();
   const claim = params.get('id');
@@ -46,7 +47,7 @@ function Spine({ counts, onClose, closeRef }: { counts?: Counts; onClose?: () =>
           <div className="text-[15px] font-extrabold leading-tight text-white tracking-tight">Claims Desk</div>
           <div className="text-[11.5px]" style={{ color: 'var(--spine-ink-2)' }}>Veltrona Mutual · Auto</div>
         </div>
-        {onClose && <button ref={closeRef} className="ml-auto lg:hidden p-1.5 rounded-lg hover:bg-white/10" onClick={onClose} aria-label="Close menu"><X className="w-4 h-4" /></button>}
+        {onClose && <button className="ml-auto lg:hidden p-1.5 rounded-lg hover:bg-white/10" onClick={onClose} aria-label="Close menu"><X className="w-4 h-4" /></button>}
       </div>
       <div className="px-5 pb-2 text-[10.5px] font-bold tracking-[.12em] uppercase" style={{ color: 'var(--spine-ink-2)' }}>Workflow</div>
       <nav className="px-3 space-y-1" aria-label="Main navigation">
@@ -136,16 +137,8 @@ function Frame({ children }: { children: ReactNode }) {
   const counts = useCounts();
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [pathname]);
-  useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', onKey);
-    const t = toggleRef.current;
-    return () => { window.removeEventListener('keydown', onKey); t?.focus(); };
-  }, [open]);
+  useDialogKeys(open, () => setOpen(false));
   const [title, sub] = TITLES[pathname] ?? TITLES['/'];
 
   return (
@@ -155,7 +148,7 @@ function Frame({ children }: { children: ReactNode }) {
         <>
           <div className="scrim lg:hidden" onClick={() => setOpen(false)} aria-hidden />
           <aside className="fixed inset-y-0 left-0 w-[272px] max-w-[86vw] z-[60] lg:hidden fade-up" role="dialog" aria-modal="true" aria-label="Menu">
-            <Spine counts={counts} onClose={() => setOpen(false)} closeRef={closeRef} />
+            <Spine counts={counts} onClose={() => setOpen(false)} />
           </aside>
         </>
       )}

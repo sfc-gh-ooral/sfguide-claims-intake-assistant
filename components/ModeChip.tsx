@@ -5,6 +5,7 @@
 import { Database, FlaskConical, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { HOSTED_EXAMPLE } from '@/lib/hosted';
+import { useDialogKeys } from '@/lib/use-dialog-keys';
 import { type Mode, preferSample, setPreferredMode } from '@/lib/mode';
 
 const REPO = 'https://github.com/sfc-gh-ooral/sfguide-claims-intake-assistant';
@@ -19,6 +20,7 @@ export function ModeChip() {
     if (HOSTED_EXAMPLE) return done(false);
     fetch('/api/mode').then((r) => r.json()).then((j) => done(j.mode === 'live')).catch(() => done(false));
   }, []);
+  useDialogKeys(help, () => setHelp(false));
   if (!mode) return null;
 
   const choose = (next: Mode) => {

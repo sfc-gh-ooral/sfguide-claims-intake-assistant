@@ -4,13 +4,14 @@
 // confidence. KPIs and charts are computed from the same rows the table shows.
 import { ArrowDown, ArrowUp, ArrowUpDown, FileStack, Inbox as InboxIcon, ScanSearch, Sparkles, X } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { DocView } from '@/components/DocView';
 import { ProcessDocs } from '@/components/ProcessDocs';
 import { axisTick, chartTooltip, Confidence, ErrorState, Kpi, PageSkeleton, Panel, PoweredBy, Skeleton, SourceBadge, StatusPill, TierPill } from '@/components/ui';
 import { useAsync } from '@/components/useAsync';
 import { data } from '@/lib/client';
+import { useDialogKeys } from '@/lib/use-dialog-keys';
 import { DOC_TYPE_LABEL, type ClaimFile, type InboxDoc } from '@/lib/types';
 
 const TYPE_COLOR: Record<string, string> = {
@@ -23,18 +24,18 @@ type SortKey = 'receivedAt' | 'docType' | 'claimId' | 'status' | 'confidence';
 function Preview({ doc, onClose }: { doc: InboxDoc; onClose: () => void }) {
   const { data: file, loading } = useAsync<ClaimFile | null>(() => data.claim(doc.claimId), [doc.claimId]);
   const d = file?.docs.find((x) => x.docId === doc.docId);
-  useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  useDialogKeys(true, onClose);
   return (
     <>
       <div className="scrim" onClick={onClose} aria-hidden />
-      <aside className="drawer p-5" role="dialog" aria-modal="true" aria-label={`Preview ${doc.docId}`}>
+      <aside className="drawer p-5" role="dialog" aria-modal="true" aria-labelledby="preview-title">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="min-w-0">
             <div className="eyebrow">{DOC_TYPE_LABEL[doc.docType ?? ''] ?? 'Document'} · {doc.source}</div>
-            <h2 className="text-lg font-extrabold mono">{doc.docId}</h2>
+            <h2 id="preview-title" className="text-lg font-extrabold mono">{doc.docId}</h2>
             <p className="text-[13px] muted">{doc.claimId} · {doc.insured} · {doc.lossType}</p>
           </div>
-          <button className="btn !px-2" onClick={onClose} aria-label="Close preview" autoFocus><X className="w-4 h-4" /></button>
+          <button className="btn !px-2" onClick={onClose} aria-label="Close preview"><X className="w-4 h-4" /></button>
         </div>
         <div className="flex gap-2 flex-wrap mb-4">
           <StatusPill status={doc.status} />{doc.confidence !== null && <Confidence score={doc.confidence} />}
